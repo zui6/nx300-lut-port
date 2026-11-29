@@ -1,0 +1,19 @@
+{
+  "bytes": 103684,
+  "sha256": "f79781e43497dcdc82f65c30fe1d4027605bfd011c4e271f0b9fc83b807d8032",
+  "type": "ET_EXEC",
+  "machine": "EM_ARM",
+  "entry": "0x21434",
+  "interp": [
+    "/lib/ld-linux.so.3"
+  ],
+  "needed": [
+    "libc.so.6"
+  ],
+  "required_versions": [
+    "GLIBC_2.4"
+  ],
+  "problems": [],
+  "ok": true,
+  "camera_accessed": false
+}

@@ -1,0 +1,36 @@
+{
+  "name": "nx300-abi7-s2-session",
+  "firmware": "NX300 1.45",
+  "abi": 7,
+  "profile": "S2 Session",
+  "hooks": 20,
+  "build": 1089030776,
+  "blob_max_bytes": 262144,
+  "firmware_or_system_partition_writes": false,
+  "hardware_validated": true,
+  "hardware_validation": {
+    "liveview_monochrome_visual": true,
+    "continuous_rendered_frames_observed": 1522,
+    "continuous_errors_observed": 0,
+    "raw_jpeg_coexistence": false,
+    "focus_sleep_fps_long_test": false
+  },
+  "files": {
+    "sf-loader.arm": {
+      "bytes": 103684,
+      "sha256": "f79781e43497dcdc82f65c30fe1d4027605bfd011c4e271f0b9fc83b807d8032"
+    },
+    "sf-ram.bin": {
+      "bytes": 155648,
+      "sha256": "3946486c09924675d430c98c0e77d9d9e224eab54cba476275bf9d4b432993e4"
+    },
+    "sf-lut.bin": {
+      "bytes": 4380,
+      "sha256": "17109bcff48158b5ee50c17948026afc278a6bd457022554a2e22e1fec93d1a6"
+    },
+    "sf-identity.bin": {
+      "bytes": 4380,
+      "sha256": "8ce0e3819d4c24fe5453c31cbbf565dcb9299c6c4dfc7f0566516f765df4a8fd"
+    }
+  }
+}

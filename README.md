@@ -27,21 +27,20 @@
 
 ---
 
-## 现状（2026-11-27）：**照片已可用**
+## 现状（2026-11-29）：**照片与实时取景均已可用**
 
 | 环节 | 状态 |
 |---|---|
 | 原厂模块指纹（libiq / libudd / libc / 主程序） | ✅ 通过 |
 | `dynamic_abi` / `code_bytes` 校验 | ✅ 通过 |
 | RAM blob admission | ✅ 通过 |
-| ptrace attach（71 线程） | ✅ 通过 |
-| 远程 `mmap2` / 写入 10 万字节 / `cacheflush` / `mprotect` | ✅ 通过 |
-| 写 GOT / vtable（内存实测一致） | ✅ 通过 |
-| `detach_all()` 恢复全部线程 | ✅ 通过 |
-| **hook 被相机调用** | ✅ 实测（trace `update_tid=286`、`write_calls=3`） |
-| **LUT 表替换生效** | ✅ 实测（`forwarded_ptrs` 指向 blob 内的表） |
+| ptrace attach / 写入 / `detach_all()` | ✅ 通过 |
 | **拍照出片带 LUT** | ✅ **实机拍摄验证为黑白** |
-| 取景 / 快速预览带 LUT | ❌ 未实现（需另一库的桥接，见下） |
+| **普通 P/A/S/M 实时取景带 LUT** | ✅ **ABI7 Session 实机目视确认黑白** |
+| 实时取景连续渲染 | ✅ 1522 帧、`s2_path=1`、错误 0 |
+| 相机自身智能滤镜关闭时工作 | ✅ 是 |
+| RAW＋JPEG 与实时 LUT 共存 | ⏳ 待最终实机验收 |
+| 对焦 / 休眠 / FPS 长测 | ⏳ 待进一步实机验收 |
 
 实测 `apply` 完整日志：
 
@@ -60,20 +59,24 @@ EXIT rc=0 stage=slot-commit errno=0
 
 完整可用配方、验证方法、排错表见 **[docs/05-photo-lut-working.md](docs/05-photo-lut-working.md)**。
 
-### 为什么取景预览还是彩色
+### 实时取景：ABI7 Session S2
 
-这是**架构差异**，不是 bug：
+取景预览沿用 [YeJianbo/nx300m-mod](https://github.com/YeJianbo/nx300m-mod) 的原版
+ABI7 Session 逻辑，只替换 NX300 1.45 的符号、GOT 和调用点绑定：
 
-| 路径 | 库 | 本方案覆盖 |
-|---|---|---|
-| 拍照 JPEG | `libiq-fw-slpcam.so` → `ipcs_3d_lut` | ✅ |
-| 取景 / 快速预览 | `libcapture-fw-slpcam.so` → SmartFilter YCC 链 | ❌ |
+- 20 个 RAM hook，blob 155,648 字节（ABI7 上限 262,144）。
+- 借用原厂普通取景 SmartFilter 节点，相机自身智能滤镜保持关闭。
+- 独立 `0x168000` 工作区，不修改 RAW Bayer、JPEG 引擎或系统分区。
+- B2Y Open 前处理拍照 blocker、停流排空和 IPCS Session 生命周期。
+- 自动排队原厂拓扑重建；连续模式不发送 PB，也不强制 Stop/Start/Create。
+- 反汇编审计：8,458 条指令、98 个函数；MOVW/MOVT 绝对地址、动态重定位和 GOT 重定位均拒绝。
 
-原厂取景是一条独立的 SmartFilter 节点 + YCC→IPCS→YCC 处理链，需要在另一个
-4.7 MB 的库上再做一套桥接。实测把相机智能滤镜切到「微型」也不能让预览显示本 LUT。
+源码、构建脚本、审计和已验证二进制在 [`smartfilter-s2/`](smartfilter-s2/)。
+当前 release：build `1089030776`，loader SHA256
+`f79781e4…807d8032`，blob SHA256 `3946486c…432993e4`。
 
-**相机没有变砖**：所有改动只落在 SD 卡、`/tmp`（tmpfs）和运行时内存，
-崩溃后重启即恢复；拔掉 SD 卡完全回到原厂状态。
+**相机没有变砖**：所有改动只落在 SD 卡、tmpfs 和运行时内存；
+完全退出需正常关机重启，拔掉 SD 卡不会影响原厂固件。
 
 ---
 
@@ -142,7 +145,14 @@ docs/
   02-binary-patch.md             # 二进制补丁路线（16 处 / 227 字节）
   03-source-port.md              # 源码级移植
   04-injection.md                # ptrace 注入打通
-  05-photo-lut-working.md        # ★ 稳定版完整配方、验证证据、排错表
+  05-photo-lut-working.md        # ★ 照片 LUT 稳定版配方、验证证据、排错表
+smartfilter-s2/
+  runtime/                       # 原版 ABI7 Session 源码 + NX300 绑定
+  tools/build_smartfilter_session.py
+  tools/build_session_loader.py
+  tools/cam_control.py           # SD 上传、apply、status、restore
+  release/                       # loader/blob/LUT、manifest、审计和反汇编
+  LICENSE                        # AGPL-3.0
 tools/
   gen_stock.py                   # 从 ELF 生成 lut_live_stock.h
   make_binary_patch.py           # 生成二进制补丁版 loader
@@ -175,16 +185,37 @@ arm-linux-gnueabi-gcc \
 
 ---
 
+## ABI7 Session 构建与使用
+
+```bash
+# 生成 NX300 1.45 绑定、编译并反汇编审计 blob
+python smartfilter-s2/tools/build_smartfilter_session.py --skip-loader
+
+# 编译匹配的 ABI7 loader（需要 Debian ARM 构建机）
+python smartfilter-s2/tools/build_session_loader.py
+
+# 相机侧：只写 SD /mnt/mmc/nx-t-session
+python smartfilter-s2/tools/cam_control.py check
+python smartfilter-s2/tools/cam_control.py stage
+python smartfilter-s2/tools/cam_control.py continuous
+python smartfilter-s2/tools/cam_control.py status
+python smartfilter-s2/tools/cam_control.py restore
+```
+
+构建机可通过 `NX300_BUILD_SRV`、`NX300_BUILD_REMOTE` 和
+`NX300_BUILD_WORKSPACE` 配置；相机地址通过 `NX300_CAMERA` 配置。
+`cam_control.py` 的 OSD 截图功能可选依赖 Pillow，不影响 apply/status/restore。
+
+完整退出需正常关机重启；不得手删 `/var/run` state 或强拆驻留映射。
+
 ## 下一步
 
-崩溃说明「写进去了但写错了」。建议二分定位：
+实时黑白已经实机确认，剩余验收项：
 
-1. 只 mmap、**不改槽**的 dry-run —— 确认注入本身不伤相机
-2. 只改 GOT（`ipcs_3d_lut` 槽），不动 vtable
-3. 再动 vtable
-
-最可疑的是第 3 步：我们沿用了 NX300M 的 `_ZTV12CIpcs3DLutD4 + 8` 取 `Update`，
-但 NX300 的虚表布局未必相同，需要核对实际内容。
+1. 对焦、半按快门和休眠唤醒下不卡死。
+2. RAW＋JPEG 拍摄与实时 LUT 共存。
+3. 实测 LCD FPS 与长时稳定性。
+4. 观察 Session `refresh_pending/state` 是否正常归零。
 
 ---
 
