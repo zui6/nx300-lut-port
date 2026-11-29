@@ -131,14 +131,14 @@ build/
   lut_ram_blob_build.h           # blob 构建 ID（须与 blob/lut_ram_blob.bin 一致）
   smartfilter_admission_cache.h
   build.yml                      # GitHub Actions：loader 构建（含 ABI 探针）
-  lut_live_loader.arm            # 编译产物，72,084 B
+  lut_live_loader.arm            # 编译产物，47,388 B
   lut_live_loader_binarypatch.arm# 另一条路线：直接 patch 原二进制的产物
 blob/
   lut_ram_blob.c                 # RAM blob 源码（已改为 trace 写 SD + fsync）
   lut_ram_blob.h / .ld           # 结构与零地址链接脚本
   build_lut_ram_blob.py          # blob 构建脚本（clang --target=arm-linux-gnueabi）
   blob.yml                       # GitHub Actions：blob 构建
-  lut_ram_blob.bin               # 产物，102,400 B，build tag 3723920501
+  lut_ram_blob.bin               # 产物，106,496 B，build tag 3954925226
   lut_ram_blob.json              # 构建报告
 docs/
   01-feasibility.md              # 机理分析：rc=75 真因、指纹锁全景

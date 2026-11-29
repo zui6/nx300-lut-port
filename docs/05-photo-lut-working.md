@@ -26,9 +26,9 @@
 
 | 文件 | 大小 | sha256 |
 |---|---|---|
-| `build/lut_live_loader.arm` | 72,120 | `d93d1028ba0cdcfbbd082530ad4c239127a17528ed27e505c51befd1f76fcfaf` |
-| `blob/lut_ram_blob.bin` | 102,400 | `9c37587709923a3f6a3d640ed6dc7907f7128e0ccd6fcb279521f4299a6dad7f` |
-| `build/lut_ram_blob_build.h` | — | tag `3723920501` |
+| `build/lut_live_loader.arm` | 47,388 | `570c5ae2d79edf0efbd45c37de91ae56b90a9f2641b5232559cbb62140818485` |
+| `blob/lut_ram_blob.bin` | 106,496 | `a6905f08dcd493ab9b2ed2d7aacd34bef1dbd6ec910b040dee92b643508dcf52` |
+| `build/lut_ram_blob_build.h` | — | tag `3954925226` |
 
 **三件套必须成套使用**：loader 内置 `NX_LUT_BLOB_BUILD` 校验，与 blob header 的
 `reserved[3]` 不一致会报 `Invalid RAM blob/header`。

@@ -1,0 +1,42 @@
+{
+  "build": 3954925226,
+  "instructions_disassembled": 4345,
+  "functions_disassembled": 4,
+  "movw_count": 196,
+  "movt_count": 64,
+  "absolute_movw_movt_addresses_rejected": true,
+  "dynamic_or_runtime_relocations_rejected": true,
+  "reviewed_pc_relative_indexes": [
+    {
+      "id": 9508,
+      "function": "nx_lut_ram_ipcs",
+      "movw": 9508,
+      "movw_instruction": "movw r2, #0xdcb0",
+      "condition": "",
+      "low": 56496,
+      "movt": 9512,
+      "movt_instruction": "movt r2, #0xffff",
+      "high": 65535,
+      "uses": [
+        {
+          "address": "0x2528",
+          "instruction": "movt r2, #0xffff",
+          "kind": "data_or_arithmetic"
+        },
+        {
+          "address": "0x2530",
+          "instruction": "ldr r2, [fp, r2]!",
+          "kind": "data_or_arithmetic"
+        },
+        {
+          "address": "0x2530",
+          "instruction": "ldr r2, [fp, r2]!",
+          "kind": "relative_index"
+        }
+      ],
+      "combined": "0xffffdcb0",
+      "classification": "relative_index_requires_review"
+    }
+  ],
+  "target_executed": false
+}

@@ -351,9 +351,8 @@ static void publish(struct context *s) {
 
 __attribute__((visibility("hidden")))
 void nx_lut_ram_update(void *self,void *params) {
-    /* NX300 bring-up probe: unconditional, independent of trace_enabled, so a
-     * crash after the vtable swap still proves whether the hook was entered. */
-    write_file("/mnt/mmc/lut-hook-entered","entered\n",8);
+    /* Stable path: no per-Update SD write. The early bring-up probe wrote
+     * lut-hook-entered here unconditionally and starved liveview/SD I/O. */
     void (*original)(void *,void *)=(void *)nx_lut_ram_config.original_update;
     if(!nx_lut_ram_config.enabled) {original(self,params);return;}
     u32 tid=(u32)sys3(224,0,0,0);
